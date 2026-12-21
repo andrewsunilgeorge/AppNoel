@@ -162,7 +162,7 @@
       <div class="flex items-center gap-2">
         <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981] animate-pulse"></span>
         <span class="font-mono-code text-[11px] tracking-widest uppercase text-amber-200/80">
-          Agence • Terminal Sécurisé
+          A.N.E.N. • Terminal Sécurisé
         </span>
       </div>
       <div class="flex items-center gap-2">
@@ -263,7 +263,7 @@
     </div>
   </div>
 
-  <!-- Settings PIN Lock Modal (Code: 5555) -->
+  <!-- Settings / Gate PIN Lock Modal (Code: 5555) -->
   <div
     id="settings-pin-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
@@ -273,7 +273,7 @@
   >
     <div class="terminal-card w-full max-w-[360px] rounded-3xl p-5 text-center flex flex-col gap-3.5 border-amber-400/40">
       <div class="flex items-center justify-between">
-        <span class="font-mono-code text-[11px] font-bold uppercase tracking-widest text-amber-300/80">
+        <span id="settings-pin-badge" class="font-mono-code text-[11px] font-bold uppercase tracking-widest text-amber-300/80">
           🔒 Accès Sécurisé
         </span>
         <button
@@ -288,7 +288,7 @@
       <h2 id="settings-pin-title" class="text-lg font-bold text-gold-gradient">
         Accès Sécurisé — Paramètres
       </h2>
-      <p class="text-xs text-slate-400">
+      <p id="settings-pin-subtitle" class="text-xs text-slate-400">
         Entrez le code administrateur à 4 chiffres.
       </p>
 
@@ -462,11 +462,10 @@
       },
       act2: {
         code: '7385',
-        cities: ['Bordeaux', 'Clermont-Ferrand', 'Chevreuse', 'Brive-la-Gaillarde'],
         taunts: [
           "Mauvais itinéraire ! Vous êtes perdus sur les routes de France ? — Le Renard Blanc 🦊",
-          "Code refusé ! Avez-vous bien déchiffré mon message codé ?",
-          "Encore raté ! Entre Chevreuse, Bordeaux, Brive et Clermont-Ferrand, l'ordre compte !"
+          "Code refusé ! Mon parcours avant le cambriolage reste un mystère pour vous…",
+          "Encore raté ! L'ordre exact de mes étapes est essentiel ! 🦊"
         ]
       },
       act3: {
@@ -480,7 +479,7 @@
     };
 
     // Application state (persisted to localStorage)
-    // phase: 'intro' | 'act1' | 'act2' | 'act3' | 'victory'
+    // phase: 'intro' | 'act1' | 'congrats1' | 'act2' | 'congrats2' | 'act3' | 'victory'
     let state = {
       phase: 'intro',
       soundEnabled: true,
@@ -490,8 +489,10 @@
     // Transient UI state (not persisted)
     let currentPin = '';
     let settingsPinInput = '';
+    let pinGatePurpose = 'settings'; // 'settings' | 'act2' | 'act3'
     let isLockedTransition = false;
     let lastTauntIndex = -1;
+    let victoryConfettiTimer = null;
 
     /**
      * -------------------------------------------------------------------------
@@ -576,7 +577,7 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed && ['intro', 'act1', 'act2', 'act3', 'victory'].includes(parsed.phase)) {
+          if (parsed && ['intro', 'act1', 'congrats1', 'act2', 'congrats2', 'act3', 'victory'].includes(parsed.phase)) {
             const validCode = (c, fallback) => (typeof c === 'string' && /^\d{4}$/.test(c) ? c : fallback);
             state = {
               phase: parsed.phase,
@@ -732,7 +733,7 @@
       }
 
       // Stepper visual states
-      const order = { intro: 0, act1: 1, act2: 2, act3: 3, victory: 4 };
+      const order = { intro: 0, act1: 1, congrats1: 1, act2: 2, congrats2: 2, act3: 3, victory: 4 };
       const currentIdx = order[state.phase];
 
       [1, 2, 3, 4].forEach((idx) => {
@@ -802,6 +803,12 @@
       isLockedTransition = false;
       lastTauntIndex = -1;
 
+      // Stop continuous victory confetti if leaving victory screen
+      if (victoryConfettiTimer) {
+        clearInterval(victoryConfettiTimer);
+        victoryConfettiTimer = null;
+      }
+
       if (state.phase === 'intro') {
         card.innerHTML = `
           <div class="screen-enter flex flex-col items-center text-center gap-4 py-2">
@@ -856,11 +863,11 @@
             </div>
 
             <h1 class="text-xl font-extrabold text-gold-gradient">
-              Dossier Secret : Le Renard Blanc
+              ALERTE CAMBRIOLAGE — DOSSIER #1
             </h1>
 
             <p class="text-sm text-slate-200 leading-relaxed bg-slate-900/65 border border-slate-700/60 rounded-2xl p-3.5">
-              Interrogez l'<strong class="text-amber-300">Inspecteur Ayden</strong> pour découvrir quel précieux trésor de Noël a été volé, comment Le Renard Blanc s'est introduit dans la maison, et à quelle heure exacte il a frappé. Entrez l'heure du vol (<strong class="text-amber-200">4 chiffres</strong>) pour déverrouiller la suite.
+              Le Renard Blanc a frappé dans la maison juste avant le dîner ! Interrogez l'<strong class="text-amber-300">Inspecteur Ayden</strong> pour découvrir quel objet précieux a été dérobé, comment le voleur a opéré, et à quelle heure exacte il a commis son forfait.
             </p>
 
             ${renderKeypadHTML()}
@@ -870,35 +877,58 @@
         return;
       }
 
+      if (state.phase === 'congrats1') {
+        card.innerHTML = `
+          <div class="screen-enter flex flex-col items-center text-center gap-4 py-2">
+            <div class="text-6xl animate-star select-none">🏆</div>
+
+            <div class="space-y-1.5">
+              <span class="font-mono-code text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                ACTE 1 RÉUSSI !
+              </span>
+              <h1 class="text-2xl font-extrabold text-gold-gradient pt-1">
+                Mission : Le Vol de l'Étoile de Noël ⭐
+              </h1>
+            </div>
+
+            <div class="w-full rounded-2xl bg-slate-900/75 border border-amber-400/30 p-4 text-sm text-slate-200 leading-relaxed">
+              Félicitations aux détectives ! Vous avez démasqué le vol de l'<strong class="text-amber-300">Étoile du sapin</strong> à <strong>19h40</strong>. Profitez de l'entrée… dès que vous serez prêts pour le plat principal, l'<strong class="text-amber-200">Inspecteur Ayden</strong> distribuera les 10 enveloppes secrètes !
+            </div>
+
+            <button
+              id="btn-goto-act2"
+              type="button"
+              class="key-btn-submit w-full py-4 px-6 rounded-2xl text-base font-extrabold tracking-wide shadow-lg active:scale-[0.98] transition mt-1"
+            >
+              Continuer vers l'Acte 2 🔒
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-goto-act2').addEventListener('click', () => {
+          openPinGateModal('act2');
+        });
+        launchConfetti();
+        return;
+      }
+
       if (state.phase === 'act2') {
         card.innerHTML = `
           <div class="screen-enter flex flex-col gap-3.5">
-            <!-- Unlock Banner revealing the real title -->
-            <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 px-3.5 py-2.5 text-center">
-              <p class="text-xs sm:text-sm font-extrabold text-emerald-300 tracking-wide">
-                ⭐ DOSSIER DÉVERROUILLÉ : LE VOL DE L'ÉTOILE DE NOËL !
-              </p>
-            </div>
-
             <div class="flex items-center justify-between">
               <span class="font-mono-code text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30">
-                ACTE 2 / 3 — LA CAVALE FRANÇAISE
+                ACTE 2 / 3 — L'ITINÉRAIRE
               </span>
               <span class="text-xs text-slate-400 font-medium">Plat Principal</span>
             </div>
 
-            <p class="text-sm text-slate-200 leading-relaxed bg-slate-900/65 border border-slate-700/60 rounded-2xl p-3.5">
-              Bravo ! Vous avez découvert que l'<strong class="text-amber-300">Étoile du sapin</strong> a disparu à <strong>19h40</strong>. Inspecteur Ayden, distribuez maintenant les <strong class="text-amber-200">10 enveloppes nominatives</strong> autour de la table ! Reconstituez l'itinéraire de fuite du Renard Blanc à travers la France pour trouver le code à 4 chiffres.
-            </p>
+            <h1 class="text-xl font-extrabold text-gold-gradient">
+              ACTE 2 — L'ITINÉRAIRE DU RENARD BLANC
+            </h1>
 
-            <!-- Scrambled City Pills -->
-            <div class="flex flex-wrap items-center justify-center gap-1.5">
-              ${GAME_DATA.act2.cities.map((city) => `
-                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800/90 text-amber-200 border border-amber-400/25">
-                  📍 ${city}
-                </span>
-              `).join('')}
-            </div>
+            <p class="text-sm text-slate-200 leading-relaxed bg-slate-900/65 border border-slate-700/60 rounded-2xl p-3.5">
+              Nos analystes de l'<strong class="text-amber-300">A.N.E.N.</strong> ont retrouvé la trace du Renard Blanc <strong>AVANT</strong> le cambriolage ! Entre le 23 et le 24 décembre, il a traversé la France jusqu'à son arrivée ici vers 17h. Ouvrez vos <strong class="text-amber-200">10 enveloppes</strong>, croisez vos indices et reconstituez son parcours pour découvrir le code à 4 chiffres de son coffre numérique.
+            </p>
 
             ${renderKeypadHTML()}
           </div>
@@ -907,33 +937,80 @@
         return;
       }
 
+      if (state.phase === 'congrats2') {
+        card.innerHTML = `
+          <div class="screen-enter flex flex-col items-center text-center gap-4 py-2">
+            <div class="text-6xl animate-star select-none">🔓</div>
+
+            <div class="space-y-1.5">
+              <span class="font-mono-code text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                ACTE 2 RÉUSSI !
+              </span>
+              <h1 class="text-2xl font-extrabold text-gold-gradient pt-1">
+                Itinéraire Reconstitué ! 🗺️
+              </h1>
+            </div>
+
+            <div class="w-full rounded-2xl bg-slate-900/75 border border-amber-400/30 p-4 text-sm text-slate-200 leading-relaxed space-y-2.5">
+              <p>
+                Bravo ! Vous avez retracé tout le voyage du Renard Blanc jusqu'à Chevreuse :
+              </p>
+              <div class="rounded-xl bg-amber-400/10 border border-amber-400/35 px-3 py-2 font-mono-code text-xs font-bold text-amber-200">
+                Clermont-Ferrand → Bordeaux → Brive-la-Gaillarde → La Cotinière → Chevreuse
+              </div>
+              <p>
+                Son coffre numérique est ouvert… mais l'<strong class="text-amber-300">Étoile de Noël</strong> est toujours cachée quelque part dans cette maison. Préparez-vous pour le grand final au dessert !
+              </p>
+            </div>
+
+            <button
+              id="btn-goto-act3"
+              type="button"
+              class="key-btn-submit w-full py-4 px-6 rounded-2xl text-base font-extrabold tracking-wide shadow-lg active:scale-[0.98] transition mt-1"
+            >
+              Continuer vers l'Acte 3 🔒
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-goto-act3').addEventListener('click', () => {
+          openPinGateModal('act3');
+        });
+        launchConfetti();
+        return;
+      }
+
       if (state.phase === 'act3') {
         card.innerHTML = `
           <div class="screen-enter flex flex-col gap-3.5">
             <div class="flex items-center justify-between">
               <span class="font-mono-code text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30">
-                ACTE 3 / 3 — LA CACHETTE SECRÈTE
+                ACTE 3 / 3 — LA CHASSE AU TRÉSOR
               </span>
               <span class="text-xs text-slate-400 font-medium">Dessert</span>
             </div>
+
+            <h1 class="text-xl font-extrabold text-gold-gradient">
+              ACTE 3 — LA CACHETTE SECRÈTE
+            </h1>
 
             <!-- Dramatic Interception Card -->
             <div class="rounded-2xl bg-red-500/10 border border-red-400/40 p-3.5 space-y-2">
               <div class="flex items-center gap-2 text-xs font-mono-code font-bold uppercase tracking-wider text-red-300">
                 <span>🚨</span> ALERTE INTERCEPTION — LE RENARD BLANC
               </div>
-              <p class="text-sm text-slate-100 leading-relaxed italic">
-                « Bravo Inspecteur Ayden… mais la dernière énigme est AUSSI pour toi ! J'ai fait demi-tour jusqu'à Chevreuse et j'ai caché l'Étoile de Noël ici même, dans la maison. <strong class="not-italic text-amber-300">Ayden, Alexy et Juliette</strong>, c'est à vous de mener la chasse au trésor ! »
+              <p class="text-sm text-slate-100 leading-relaxed">
+                <em class="text-amber-100">« Bravo Inspecteur Ayden… mais la dernière énigme est aussi pour vous ! »</em> L'application prend le relais : <strong class="text-amber-300">Ayden, Alexy et Juliette</strong>, formez l'équipe de choc pour la chasse au trésor !
               </p>
             </div>
 
             <!-- Highlighted Riddle #1 Box -->
             <div class="rounded-2xl bg-gradient-to-br from-emerald-900/40 to-slate-900/80 border border-emerald-400/45 p-3.5 space-y-1">
               <div class="text-xs font-extrabold uppercase tracking-wide text-emerald-300">
-                🎄 MISSION DE DÉPART — CHASSE AU TRÉSOR :
+                🔍 ÉNIGME N°1 :
               </div>
               <p class="text-sm text-emerald-50 leading-relaxed">
-                Pour trouver le premier chiffre du coffre-fort, rendez-vous sur le lieu même du crime… Fouillez bien les branches et les boules du <strong class="text-amber-300">SAPIN DE NOËL</strong> !
+                Pour trouver le premier chiffre du code final, allez fouiller les branches de celui qui a perdu sa couronne ce soir… le <strong class="text-amber-300">SAPIN DE NOËL</strong> !
               </p>
             </div>
 
@@ -954,27 +1031,30 @@
                 MISSION ACCOMPLIE
               </span>
               <h1 class="text-2xl sm:text-3xl font-extrabold text-gold-gradient pt-1">
-                COFFRE-FORT DÉVERROUILLÉ !
+                🎉 COFFRE-FORT DÉVERROUILLÉ ! 🎉
               </h1>
             </div>
 
             <!-- Final Reveal Card -->
-            <div class="w-full rounded-2xl bg-slate-900/80 border border-amber-400/35 p-4 text-left space-y-3">
-              <p class="text-sm text-slate-200 italic leading-relaxed text-center">
-                « Incroyable… vous avez percé mon dernier code ! J'avoue ma défaite, super détectives. »
+            <div class="w-full rounded-2xl bg-slate-900/80 border border-amber-400/35 p-4 text-center space-y-3">
+              <p class="text-sm text-slate-200 leading-relaxed">
+                Le coffre est ouvert, mais <strong class="text-amber-300">Le Renard Blanc</strong> vous laisse une dernière énigme pour localiser l'Étoile de Noël…
               </p>
 
-              <div class="rounded-2xl bg-gradient-to-br from-amber-400/20 to-amber-600/10 border border-amber-400/60 p-4 text-center space-y-1.5 shadow-[0_0_24px_rgba(245,197,66,0.18)]">
-                <div class="text-xs font-mono-code font-bold uppercase tracking-wider text-amber-300">
-                  📍 CACHETTE DE L'ÉTOILE DE NOËL
+              <div class="rounded-2xl bg-gradient-to-br from-amber-400/20 to-amber-600/10 border border-amber-400/60 p-4 text-center space-y-2 shadow-[0_0_24px_rgba(245,197,66,0.22)]">
+                <div class="font-mono-code text-[11px] font-bold uppercase tracking-widest text-amber-300/90">
+                  🦊 Ultime Indice du Renard Blanc
                 </div>
-                <p class="text-sm sm:text-base text-white leading-relaxed">
-                  Filez vite vers le <strong class="text-amber-300">GARAGE</strong> et ouvrez la porte de la machine qui fait tourner le linge au chaud… <strong class="text-amber-300 text-lg block mt-1">LE SÈCHE-LINGE ! 🧺✨</strong>
+                <p class="text-sm sm:text-[15px] italic font-medium text-amber-100 leading-relaxed">
+                  « Quittez la salle à manger, faites une petite pause :<br />
+                  Cherchez un hublot rond où un grand tambour repose.<br />
+                  Il tourne, il souffle un vent brûlant comme en été…<br />
+                  Ouvrez son ventre rond : votre Étoile y est cachée ! »
                 </p>
               </div>
 
-              <p class="text-xs sm:text-sm text-amber-100/90 text-center font-medium pt-1">
-                Joyeux Noël à Chevreuse, Bordeaux, Clermont-Ferrand et Brive-la-Gaillarde ! — Le Renard Blanc 🦊
+              <p class="text-sm text-amber-100 font-semibold pt-1">
+                Bonne chasse finale et Joyeux Réveillon à toute la famille ! 🎄✨
               </p>
             </div>
 
@@ -990,6 +1070,9 @@
 
         document.getElementById('btn-replay').addEventListener('click', openResetModal);
         launchConfetti();
+        victoryConfettiTimer = setInterval(() => {
+          if (state.phase === 'victory') launchConfetti();
+        }, 3200);
       }
     }
 
@@ -1082,8 +1165,8 @@
         }
 
         setTimeout(() => {
-          if (actKey === 'act1') state.phase = 'act2';
-          else if (actKey === 'act2') state.phase = 'act3';
+          if (actKey === 'act1') state.phase = 'congrats1';
+          else if (actKey === 'act2') state.phase = 'congrats2';
           else if (actKey === 'act3') state.phase = 'victory';
           saveState();
           renderScreen();
@@ -1171,11 +1254,29 @@
       }
     }
 
-    function openSettingsPinModal() {
+    function openPinGateModal(purpose = 'settings') {
       playKeyClick();
+      pinGatePurpose = purpose;
       settingsPinInput = '';
       settingsPinFeedback.classList.add('hidden');
       updateSettingsPinDisplay();
+
+      const badge = document.getElementById('settings-pin-badge');
+      const title = document.getElementById('settings-pin-title');
+      const subtitle = document.getElementById('settings-pin-subtitle');
+
+      if (purpose === 'settings') {
+        badge.textContent = '🔒 Accès Sécurisé';
+        title.textContent = 'Accès Sécurisé — Paramètres';
+        subtitle.textContent = 'Entrez le code administrateur à 4 chiffres.';
+      } else {
+        badge.textContent = '🔒 Code Maître de Cérémonie';
+        title.textContent = 'Code Maître de Cérémonie requis';
+        subtitle.textContent = purpose === 'act2'
+          ? "Saisissez le code secret pour débloquer l'Acte 2."
+          : "Saisissez le code secret pour débloquer l'Acte 3.";
+      }
+
       settingsPinModal.classList.remove('hidden');
       settingsPinModal.classList.add('flex');
     }
@@ -1213,7 +1314,19 @@
         updateSettingsPinDisplay('success');
         setTimeout(() => {
           closeSettingsPinModal();
-          openSettingsModal();
+          if (pinGatePurpose === 'settings') {
+            openSettingsModal();
+          } else if (pinGatePurpose === 'act2') {
+            state.phase = 'act2';
+            saveState();
+            renderScreen();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (pinGatePurpose === 'act3') {
+            state.phase = 'act3';
+            saveState();
+            renderScreen();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
         }, 250);
       } else {
         playErrorBuzz();
@@ -1230,7 +1343,7 @@
       }
     }
 
-    document.getElementById('btn-settings').addEventListener('click', openSettingsPinModal);
+    document.getElementById('btn-settings').addEventListener('click', () => openPinGateModal('settings'));
     document.getElementById('btn-close-settings-pin').addEventListener('click', closeSettingsPinModal);
     document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
     document.getElementById('btn-close-settings-footer').addEventListener('click', closeSettingsModal);
