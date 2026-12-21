@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Terminal de l'Agence — Dossier Le Renard Blanc</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b132b;
+      --bg-card: #152238;
+      --bg-card-elevated: #1c2d4a;
+      --gold: #f5c542;
+      --gold-dark: #d4af37;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top center, #1b2b4b 0%, #0b132b 70%, #070d1f 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Background snow & victory confetti canvas */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glassmorphic spy terminal card */
+    .terminal-card {
+      background: linear-gradient(165deg, rgba(21, 34, 56, 0.94) 0%, rgba(11, 19, 43, 0.97) 100%);
+      border: 1px solid rgba(245, 197, 66, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Gold shimmer text */
+    .text-gold-gradient {
+      background: linear-gradient(135deg, #fff3c4 0%, #f5c542 45%, #d4af37 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* PIN digit slots */
+    .pin-slot {
+      background: rgba(11, 19, 43, 0.85);
+      border: 2px solid rgba(245, 197, 66, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .pin-slot.filled {
+      border-color: #f5c542;
+      box-shadow: 0 0 16px rgba(245, 197, 66, 0.35), inset 0 0 8px rgba(245, 197, 66, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .pin-slot.error {
+      border-color: #ef4444;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .pin-slot.success {
+      border-color: #10b981;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    /* Tactile keypad buttons */
+    .key-btn {
+      background: linear-gradient(180deg, rgba(30, 48, 79, 0.95) 0%, rgba(19, 32, 56, 0.98) 100%);
+      border: 1px solid rgba(245, 197, 66, 0.22);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .key-btn:active {
+      transform: scale(0.94);
+      background: rgba(245, 197, 66, 0.18);
+      border-color: rgba(245, 197, 66, 0.6);
+    }
+
+    .key-btn-submit {
+      background: linear-gradient(135deg, #f5c542 0%, #d4af37 100%);
+      color: #0b132b;
+      border: 1px solid #fde68a;
+      box-shadow: 0 4px 16px rgba(245, 197, 66, 0.35);
+    }
+
+    .key-btn-submit:active {
+      transform: scale(0.95);
+      filter: brightness(0.95);
+    }
+
+    /* Shake animation for wrong PIN */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(8px); }
+      54% { transform: translateX(-6px); }
+      72% { transform: translateX(6px); }
+      88% { transform: translateX(-3px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Gentle star pulse for victory */
+    @keyframes starPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 18px rgba(245, 197, 66, 0.75)); }
+      50% { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 32px rgba(245, 197, 66, 0.95)); }
+    }
+
+    .animate-star {
+      animation: starPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Fade-in transition for screens */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .screen-enter {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="relative flex flex-col items-center justify-start px-3 py-4 sm:py-6">
+
+  <!-- Full-screen Canvas for Snowfall & Victory Confetti -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Mobile-First Container -->
+  <div class="relative z-10 w-full max-w-[460px] flex flex-col gap-3">
+
+    <!-- Top Utility Header -->
+    <header class="flex items-center justify-between px-1">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981] animate-pulse"></span>
+        <span class="font-mono-code text-[11px] tracking-widest uppercase text-amber-200/80">
+          Agence • Terminal Sécurisé
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Sound Toggle -->
+        <button
+          id="btn-sound"
+          type="button"
+          aria-label="Activer ou couper le son"
+          title="Son"
+          class="flex items-center justify-center w-9 h-9 rounded-xl bg-slate-800/80 border border-amber-400/20 text-amber-300 hover:bg-slate-700/80 active:scale-95 transition"
+        >
+          <span id="sound-icon" class="text-base leading-none">🔊</span>
+        </button>
+        <!-- Discreet Reset Button -->
+        <button
+          id="btn-reset"
+          type="button"
+          aria-label="Réinitialiser la partie"
+          title="Réinitialiser la partie"
+          class="flex items-center justify-center w-9 h-9 rounded-xl bg-slate-800/80 border border-amber-400/20 text-slate-300 hover:text-amber-300 hover:bg-slate-700/80 active:scale-95 transition font-bold text-base"
+        >
+          ↺
+        </button>
+        <!-- Very Discrete Settings Button -->
+        <button
+          id="btn-settings"
+          type="button"
+          aria-label="Paramètres"
+          title="Paramètres"
+          class="flex items-center justify-center w-8 h-8 rounded-xl text-slate-400 opacity-30 hover:opacity-80 active:scale-95 transition text-sm"
+        >
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Progress Stepper: Acte 1 → Acte 2 → Acte 3 → Coffre -->
+    <nav aria-label="Progression de l'enquête" class="terminal-card rounded-2xl px-3 py-2.5">
+      <div class="grid grid-cols-4 gap-1.5 text-center">
+        <div id="step-1" class="step-pill rounded-xl py-1.5 px-1 text-[11px] font-semibold transition-all">
+          Acte 1
+        </div>
+        <div id="step-2" class="step-pill rounded-xl py-1.5 px-1 text-[11px] font-semibold transition-all">
+          Acte 2
+        </div>
+        <div id="step-3" class="step-pill rounded-xl py-1.5 px-1 text-[11px] font-semibold transition-all">
+          Acte 3
+        </div>
+        <div id="step-4" class="step-pill rounded-xl py-1.5 px-1 text-[11px] font-semibold transition-all">
+          Coffre
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Dynamic Screen Card -->
+    <main id="app-card" class="terminal-card rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+      <!-- Content injected dynamically by JS -->
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="text-center text-[11px] text-slate-400/70 pb-4">
+      Réveillon de Noël • Chevreuse • Bordeaux • Clermont-Ferrand • Brive-la-Gaillarde
+    </footer>
+  </div>
+
+  <!-- Custom French Confirmation Modal (Replaces native confirm) -->
+  <div
+    id="reset-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reset-modal-title"
+  >
+    <div class="terminal-card w-full max-w-[360px] rounded-3xl p-6 text-center flex flex-col gap-4 border-amber-400/40">
+      <div class="text-3xl">🦊</div>
+      <h2 id="reset-modal-title" class="text-lg font-bold text-amber-300">
+        Réinitialiser la partie ?
+      </h2>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        Toute la progression actuelle sera effacée et le terminal reviendra à l'écran d'accueil.
+      </p>
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button
+          id="btn-cancel-reset"
+          type="button"
+          class="py-3 px-4 rounded-2xl bg-slate-800 border border-slate-600 text-slate-200 font-semibold text-sm active:scale-95 transition"
+        >
+          Annuler
+        </button>
+        <button
+          id="btn-confirm-reset"
+          type="button"
+          class="py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm shadow-lg shadow-red-900/40 active:scale-95 transition"
+        >
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings PIN Lock Modal (Code: 5555) -->
+  <div
+    id="settings-pin-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-pin-title"
+  >
+    <div class="terminal-card w-full max-w-[360px] rounded-3xl p-5 text-center flex flex-col gap-3.5 border-amber-400/40">
+      <div class="flex items-center justify-between">
+        <span class="font-mono-code text-[11px] font-bold uppercase tracking-widest text-amber-300/80">
+          🔒 Accès Sécurisé
+        </span>
+        <button
+          id="btn-close-settings-pin"
+          type="button"
+          aria-label="Fermer"
+          class="w-8 h-8 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center text-sm"
+        >
+          ✕
+        </button>
+      </div>
+      <h2 id="settings-pin-title" class="text-lg font-bold text-gold-gradient">
+        Accès Sécurisé — Paramètres
+      </h2>
+      <p class="text-xs text-slate-400">
+        Entrez le code administrateur à 4 chiffres.
+      </p>
+
+      <!-- Settings PIN Slots -->
+      <div id="settings-pin-slots" class="grid grid-cols-4 gap-2.5 px-3">
+        <div id="s-pin-0" class="pin-slot h-12 rounded-xl flex items-center justify-center font-mono-code text-xl font-bold text-amber-300"><span class="opacity-25">•</span></div>
+        <div id="s-pin-1" class="pin-slot h-12 rounded-xl flex items-center justify-center font-mono-code text-xl font-bold text-amber-300"><span class="opacity-25">•</span></div>
+        <div id="s-pin-2" class="pin-slot h-12 rounded-xl flex items-center justify-center font-mono-code text-xl font-bold text-amber-300"><span class="opacity-25">•</span></div>
+        <div id="s-pin-3" class="pin-slot h-12 rounded-xl flex items-center justify-center font-mono-code text-xl font-bold text-amber-300"><span class="opacity-25">•</span></div>
+      </div>
+
+      <!-- Error Feedback -->
+      <div id="settings-pin-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-semibold bg-red-500/15 border border-red-400/40 text-red-200">
+        Code incorrect
+      </div>
+
+      <!-- Settings PIN Keypad -->
+      <div id="settings-keypad" class="grid grid-cols-3 gap-2 pt-1">
+        <button type="button" data-skey="1" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">1</button>
+        <button type="button" data-skey="2" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">2</button>
+        <button type="button" data-skey="3" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">3</button>
+        <button type="button" data-skey="4" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">4</button>
+        <button type="button" data-skey="5" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">5</button>
+        <button type="button" data-skey="6" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">6</button>
+        <button type="button" data-skey="7" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">7</button>
+        <button type="button" data-skey="8" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">8</button>
+        <button type="button" data-skey="9" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">9</button>
+        <button type="button" data-saction="clear" class="key-btn h-12 rounded-xl text-xs font-semibold text-rose-300">Effacer</button>
+        <button type="button" data-skey="0" class="key-btn h-12 rounded-xl font-mono-code text-lg font-bold text-slate-100">0</button>
+        <button type="button" data-saction="submit" class="key-btn-submit h-12 rounded-xl text-xs font-extrabold uppercase">Valider</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Configuration Modal -->
+  <div
+    id="settings-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-modal-title"
+  >
+    <div class="terminal-card w-full max-w-[390px] rounded-3xl p-5 flex flex-col gap-4 border-amber-400/40 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="settings-modal-title" class="text-lg font-extrabold text-gold-gradient">
+          ⚙️ Paramètres du Jeu
+        </h2>
+        <button
+          id="btn-close-settings"
+          type="button"
+          aria-label="Fermer les paramètres"
+          class="w-8 h-8 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center text-sm"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="space-y-1">
+          <label for="input-code-act1" class="block text-xs font-semibold text-amber-200/90">
+            Code Acte 1 (par défaut : 1940)
+          </label>
+          <input
+            id="input-code-act1"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="4"
+            placeholder="1940"
+            class="w-full rounded-xl bg-slate-900/90 border border-amber-400/30 px-3.5 py-2.5 font-mono-code text-lg font-bold tracking-widest text-amber-300 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label for="input-code-act2" class="block text-xs font-semibold text-amber-200/90">
+            Code Acte 2 (par défaut : 7385)
+          </label>
+          <input
+            id="input-code-act2"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="4"
+            placeholder="7385"
+            class="w-full rounded-xl bg-slate-900/90 border border-amber-400/30 px-3.5 py-2.5 font-mono-code text-lg font-bold tracking-widest text-amber-300 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label for="input-code-act3" class="block text-xs font-semibold text-amber-200/90">
+            Code Acte 3 (par défaut : 2412)
+          </label>
+          <input
+            id="input-code-act3"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="4"
+            placeholder="2412"
+            class="w-full rounded-xl bg-slate-900/90 border border-amber-400/30 px-3.5 py-2.5 font-mono-code text-lg font-bold tracking-widest text-amber-300 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+      </div>
+
+      <!-- Toast / Status Message -->
+      <div id="settings-toast" class="hidden rounded-xl px-3 py-2 text-xs font-semibold text-center"></div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col gap-2.5 pt-1">
+        <button
+          id="btn-save-codes"
+          type="button"
+          class="key-btn-submit w-full py-3 px-4 rounded-2xl text-sm font-extrabold uppercase tracking-wide active:scale-[0.98] transition"
+        >
+          Enregistrer les codes
+        </button>
+
+        <button
+          id="btn-default-codes"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-amber-400/25 text-amber-200 text-xs font-semibold active:scale-[0.98] transition"
+        >
+          Réinitialiser les codes par défaut
+        </button>
+
+        <button
+          id="btn-restart-act1"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-2xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-red-200 text-xs font-semibold active:scale-[0.98] transition"
+        >
+          Recommencer la partie (Retour Acte 1)
+        </button>
+
+        <button
+          id="btn-close-settings-footer"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-2xl bg-slate-900/80 border border-slate-700 text-slate-300 text-xs font-semibold active:scale-[0.98] transition"
+        >
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * TERMINAL DE L'AGENCE — LE RENARD BLANC
+     * Self-contained French Christmas Eve Mystery Game Web App
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'renard_blanc_noel_state_v1';
+    const SETTINGS_PIN = '5555';
+    const DEFAULT_CODES = {
+      act1: '1940',
+      act2: '7385',
+      act3: '2412'
+    };
+
+    // Game configuration & exact French copy
+    const GAME_DATA = {
+      act1: {
+        code: '1940',
+        taunts: [
+          "Raté ! Vous croyez vraiment m'attraper aussi facilement ? — Le Renard Blanc 🦊",
+          "Mauvaise heure, détectives ! L'Inspecteur Ayden a la réponse… posez-lui les bonnes questions !",
+          "Tic-tac… Le dîner avance et mon secret reste bien gardé ! — Le Renard Blanc",
+          "Le Renard Blanc a toujours une longueur d'avance… Réessayez ! 🦊"
+        ]
+      },
+      act2: {
+        code: '7385',
+        cities: ['Bordeaux', 'Clermont-Ferrand', 'Chevreuse', 'Brive-la-Gaillarde'],
+        taunts: [
+          "Mauvais itinéraire ! Vous êtes perdus sur les routes de France ? — Le Renard Blanc 🦊",
+          "Code refusé ! Avez-vous bien déchiffré mon message codé ?",
+          "Encore raté ! Entre Chevreuse, Bordeaux, Brive et Clermont-Ferrand, l'ordre compte !"
+        ]
+      },
+      act3: {
+        code: '2412',
+        taunts: [
+          "Bip ! Coffre toujours verrouillé ! Avez-vous bien trouvé les 4 cartes cachées ? — Le Renard Blanc 🦊",
+          "Pas tout à fait ! Vérifiez bien l'ordre des 4 chiffres…",
+          "Le Renard Blanc a toujours une longueur d'avance… Essayez encore ! 🦊"
+        ]
+      }
+    };
+
+    // Application state (persisted to localStorage)
+    // phase: 'intro' | 'act1' | 'act2' | 'act3' | 'victory'
+    let state = {
+      phase: 'intro',
+      soundEnabled: true,
+      codes: { ...DEFAULT_CODES }
+    };
+
+    // Transient UI state (not persisted)
+    let currentPin = '';
+    let settingsPinInput = '';
+    let isLockedTransition = false;
+    let lastTauntIndex = -1;
+
+    /**
+     * -------------------------------------------------------------------------
+     * WEB AUDIO API SOUND EFFECTS (Offline, zero external files)
+     * -------------------------------------------------------------------------
+     */
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(gainVal, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function playKeyClick() {
+      playTone(620, 0.055, 'triangle', 0.06);
+    }
+
+    function playDeleteClick() {
+      playTone(380, 0.06, 'sine', 0.05);
+    }
+
+    function playErrorBuzz() {
+      playTone(185, 0.16, 'sawtooth', 0.07, 0);
+      playTone(145, 0.22, 'sawtooth', 0.07, 0.14);
+    }
+
+    function playUnlockChime() {
+      // Festive ascending major arpeggio
+      playTone(523.25, 0.16, 'triangle', 0.09, 0);      // C5
+      playTone(659.25, 0.16, 'triangle', 0.09, 0.11);   // E5
+      playTone(783.99, 0.20, 'triangle', 0.09, 0.22);   // G5
+      playTone(1046.5, 0.45, 'triangle', 0.11, 0.33);   // C6
+    }
+
+    function playVictoryFanfare() {
+      const notes = [
+        [523.25, 0.14, 0],
+        [659.25, 0.14, 0.12],
+        [783.99, 0.14, 0.24],
+        [1046.5, 0.22, 0.36],
+        [783.99, 0.14, 0.54],
+        [1046.5, 0.65, 0.68]
+      ];
+      notes.forEach(([f, d, t]) => playTone(f, d, 'triangle', 0.11, t));
+    }
+
+    /**
+     * -------------------------------------------------------------------------
+     * PERSISTENCE (localStorage)
+     * -------------------------------------------------------------------------
+     */
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && ['intro', 'act1', 'act2', 'act3', 'victory'].includes(parsed.phase)) {
+            const validCode = (c, fallback) => (typeof c === 'string' && /^\d{4}$/.test(c) ? c : fallback);
+            state = {
+              phase: parsed.phase,
+              soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+              codes: {
+                act1: validCode(parsed.codes?.act1, DEFAULT_CODES.act1),
+                act2: validCode(parsed.codes?.act2, DEFAULT_CODES.act2),
+                act3: validCode(parsed.codes?.act3, DEFAULT_CODES.act3)
+              }
+            };
+          }
+        }
+      } catch (e) {
+        // Fallback to default state
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    /**
+     * -------------------------------------------------------------------------
+     * CANVAS PARTICLES (Gentle Snowfall + Victory Gold/White Confetti)
+     * -------------------------------------------------------------------------
+     */
+    const canvas = document.getElementById('fx-canvas');
+    const ctx = canvas.getContext('2d');
+    let snowflakes = [];
+    let confetti = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initSnowflakes();
+    }
+
+    function initSnowflakes() {
+      const count = Math.min(55, Math.floor((canvas.width * canvas.height) / 18000));
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2 + 0.8,
+        speedY: Math.random() * 0.55 + 0.2,
+        speedX: (Math.random() - 0.5) * 0.3,
+        alpha: Math.random() * 0.45 + 0.15,
+        gold: Math.random() > 0.72
+      }));
+    }
+
+    function launchConfetti() {
+      confetti = [];
+      const colors = ['#f5c542', '#fff3c4', '#ffffff', '#d4af37', '#10b981', '#ef4444'];
+      for (let i = 0; i < 110; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2.5;
+        confetti.push({
+          x: canvas.width / 2,
+          y: canvas.height * 0.35,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3.5,
+          size: Math.random() * 6 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 10,
+          alpha: 1,
+          isStar: Math.random() > 0.65
+        });
+      }
+    }
+
+    function animateFX() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw gentle snow / starlight
+      for (const s of snowflakes) {
+        s.y += s.speedY;
+        s.x += s.speedX;
+        if (s.y > canvas.height) {
+          s.y = -4;
+          s.x = Math.random() * canvas.width;
+        }
+        if (s.x > canvas.width) s.x = 0;
+        if (s.x < 0) s.x = canvas.width;
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = s.gold
+          ? `rgba(245, 197, 66, ${s.alpha})`
+          : `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.fill();
+      }
+
+      // Draw victory confetti if active
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += 0.12; // gravity
+        c.vx *= 0.99;
+        c.rotation += c.rotSpeed;
+        c.alpha -= 0.0045;
+
+        if (c.alpha <= 0 || c.y > canvas.height + 20) {
+          confetti.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate((c.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, c.alpha);
+        ctx.fillStyle = c.color;
+
+        if (c.isStar) {
+          ctx.beginPath();
+          for (let p = 0; p < 5; p++) {
+            const outerAngle = (p * 4 * Math.PI) / 5 - Math.PI / 2;
+            const x = Math.cos(outerAngle) * c.size;
+            const y = Math.sin(outerAngle) * c.size;
+            if (p === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65);
+        }
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animateFX);
+    }
+
+    /**
+     * -------------------------------------------------------------------------
+     * UI RENDERING
+     * -------------------------------------------------------------------------
+     */
+    function updateHeaderAndStepper() {
+      // Sound icon
+      document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+
+      // Spoiler-free document title until Act 2
+      if (state.phase === 'intro' || state.phase === 'act1') {
+        document.title = "Terminal de l'Agence — Dossier Le Renard Blanc";
+      } else {
+        document.title = "Le Vol de l'Étoile de Noël — Terminal de l'Agence";
+      }
+
+      // Stepper visual states
+      const order = { intro: 0, act1: 1, act2: 2, act3: 3, victory: 4 };
+      const currentIdx = order[state.phase];
+
+      [1, 2, 3, 4].forEach((idx) => {
+        const el = document.getElementById(`step-${idx}`);
+        el.className = 'step-pill rounded-xl py-1.5 px-1 text-[11px] font-semibold transition-all ';
+        if (idx < currentIdx || (currentIdx === 4 && idx === 4)) {
+          el.className += 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        } else if (idx === currentIdx) {
+          el.className += 'bg-amber-400/20 text-amber-300 border border-amber-400/60 shadow-[0_0_12px_rgba(245,197,66,0.2)]';
+        } else {
+          el.className += 'bg-slate-900/60 text-slate-500 border border-slate-700/40';
+        }
+      });
+    }
+
+    function renderKeypadHTML() {
+      return `
+        <div class="flex flex-col gap-3 mt-1">
+          <!-- 4 Glowing PIN Slots -->
+          <div id="pin-slots" class="grid grid-cols-4 gap-3 px-2">
+            ${[0, 1, 2, 3].map((i) => `
+              <div
+                id="pin-slot-${i}"
+                class="pin-slot h-14 sm:h-16 rounded-2xl flex items-center justify-center font-mono-code text-2xl sm:text-3xl font-bold text-amber-300"
+              >
+                <span class="opacity-25">•</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Feedback / Taunt Area -->
+          <div id="feedback-box" class="hidden rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-snug text-center font-medium"></div>
+
+          <!-- Touch-Friendly Keypad -->
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `
+              <button
+                type="button"
+                data-key="${n}"
+                class="key-btn h-14 rounded-2xl font-mono-code text-xl font-bold text-slate-100 flex items-center justify-center"
+              >${n}</button>
+            `).join('')}
+            <button
+              type="button"
+              data-action="clear"
+              class="key-btn h-14 rounded-2xl text-xs sm:text-sm font-semibold text-rose-300 flex items-center justify-center"
+            >Effacer</button>
+            <button
+              type="button"
+              data-key="0"
+              class="key-btn h-14 rounded-2xl font-mono-code text-xl font-bold text-slate-100 flex items-center justify-center"
+            >0</button>
+            <button
+              type="button"
+              data-action="submit"
+              class="key-btn-submit h-14 rounded-2xl text-xs sm:text-sm font-extrabold uppercase tracking-wide flex items-center justify-center"
+            >Valider</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScreen() {
+      updateHeaderAndStepper();
+      const card = document.getElementById('app-card');
+      currentPin = '';
+      isLockedTransition = false;
+      lastTauntIndex = -1;
+
+      if (state.phase === 'intro') {
+        card.innerHTML = `
+          <div class="screen-enter flex flex-col items-center text-center gap-4 py-2">
+            <span class="font-mono-code text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-400/35">
+              TERMINAL DE L'AGENCE • 24 DÉCEMBRE
+            </span>
+
+            <div class="w-20 h-20 rounded-3xl bg-amber-400/10 border border-amber-400/35 flex items-center justify-center text-4xl shadow-[0_0_30px_rgba(245,197,66,0.18)]">
+              🦊
+            </div>
+
+            <div class="space-y-1">
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gold-gradient">
+                ALERTE CAMBRIOLAGE
+              </h1>
+              <p class="text-sm font-semibold text-amber-200/90">
+                Chevreuse — Dossier Le Renard Blanc 🦊
+              </p>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/70 border border-slate-700/60 p-4 text-sm text-slate-200 leading-relaxed text-left">
+              Un cambriolage vient d'être commis dans cette maison juste avant le Réveillon ! Le célèbre voleur <strong class="text-amber-300">Le Renard Blanc</strong> a laissé ce terminal verrouillé. Familles de <strong>Chevreuse</strong>, <strong>Bordeaux</strong>, <strong>Clermont-Ferrand</strong> et <strong>Brive-la-Gaillarde</strong> : unissez vos forces pour résoudre l'enquête avant minuit.
+            </div>
+
+            <button
+              id="btn-start"
+              type="button"
+              class="key-btn-submit w-full py-4 px-6 rounded-2xl text-base font-extrabold tracking-wide shadow-lg active:scale-[0.98] transition mt-1"
+            >
+              Commencer l'Enquête (Acte 1) →
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+          playUnlockChime();
+          state.phase = 'act1';
+          saveState();
+          renderScreen();
+        });
+        return;
+      }
+
+      if (state.phase === 'act1') {
+        card.innerHTML = `
+          <div class="screen-enter flex flex-col gap-3.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                ACTE 1 / 3 — L'INTERROGATOIRE
+              </span>
+              <span class="text-xs text-slate-400 font-medium">Entrée</span>
+            </div>
+
+            <h1 class="text-xl font-extrabold text-gold-gradient">
+              Dossier Secret : Le Renard Blanc
+            </h1>
+
+            <p class="text-sm text-slate-200 leading-relaxed bg-slate-900/65 border border-slate-700/60 rounded-2xl p-3.5">
+              Interrogez l'<strong class="text-amber-300">Inspecteur Ayden</strong> pour découvrir quel précieux trésor de Noël a été volé, comment Le Renard Blanc s'est introduit dans la maison, et à quelle heure exacte il a frappé. Entrez l'heure du vol (<strong class="text-amber-200">4 chiffres</strong>) pour déverrouiller la suite.
+            </p>
+
+            ${renderKeypadHTML()}
+          </div>
+        `;
+        attachKeypadListeners('act1');
+        return;
+      }
+
+      if (state.phase === 'act2') {
+        card.innerHTML = `
+          <div class="screen-enter flex flex-col gap-3.5">
+            <!-- Unlock Banner revealing the real title -->
+            <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 px-3.5 py-2.5 text-center">
+              <p class="text-xs sm:text-sm font-extrabold text-emerald-300 tracking-wide">
+                ⭐ DOSSIER DÉVERROUILLÉ : LE VOL DE L'ÉTOILE DE NOËL !
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                ACTE 2 / 3 — LA CAVALE FRANÇAISE
+              </span>
+              <span class="text-xs text-slate-400 font-medium">Plat Principal</span>
+            </div>
+
+            <p class="text-sm text-slate-200 leading-relaxed bg-slate-900/65 border border-slate-700/60 rounded-2xl p-3.5">
+              Bravo ! Vous avez découvert que l'<strong class="text-amber-300">Étoile du sapin</strong> a disparu à <strong>19h40</strong>. Inspecteur Ayden, distribuez maintenant les <strong class="text-amber-200">10 enveloppes nominatives</strong> autour de la table ! Reconstituez l'itinéraire de fuite du Renard Blanc à travers la France pour trouver le code à 4 chiffres.
+            </p>
+
+            <!-- Scrambled City Pills -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+              ${GAME_DATA.act2.cities.map((city) => `
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800/90 text-amber-200 border border-amber-400/25">
+                  📍 ${city}
+                </span>
+              `).join('')}
+            </div>
+
+            ${renderKeypadHTML()}
+          </div>
+        `;
+        attachKeypadListeners('act2');
+        return;
+      }
+
+      if (state.phase === 'act3') {
+        card.innerHTML = `
+          <div class="screen-enter flex flex-col gap-3.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                ACTE 3 / 3 — LA CACHETTE SECRÈTE
+              </span>
+              <span class="text-xs text-slate-400 font-medium">Dessert</span>
+            </div>
+
+            <!-- Dramatic Interception Card -->
+            <div class="rounded-2xl bg-red-500/10 border border-red-400/40 p-3.5 space-y-2">
+              <div class="flex items-center gap-2 text-xs font-mono-code font-bold uppercase tracking-wider text-red-300">
+                <span>🚨</span> ALERTE INTERCEPTION — LE RENARD BLANC
+              </div>
+              <p class="text-sm text-slate-100 leading-relaxed italic">
+                « Bravo Inspecteur Ayden… mais la dernière énigme est AUSSI pour toi ! J'ai fait demi-tour jusqu'à Chevreuse et j'ai caché l'Étoile de Noël ici même, dans la maison. <strong class="not-italic text-amber-300">Ayden, Alexy et Juliette</strong>, c'est à vous de mener la chasse au trésor ! »
+              </p>
+            </div>
+
+            <!-- Highlighted Riddle #1 Box -->
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-900/40 to-slate-900/80 border border-emerald-400/45 p-3.5 space-y-1">
+              <div class="text-xs font-extrabold uppercase tracking-wide text-emerald-300">
+                🎄 MISSION DE DÉPART — CHASSE AU TRÉSOR :
+              </div>
+              <p class="text-sm text-emerald-50 leading-relaxed">
+                Pour trouver le premier chiffre du coffre-fort, rendez-vous sur le lieu même du crime… Fouillez bien les branches et les boules du <strong class="text-amber-300">SAPIN DE NOËL</strong> !
+              </p>
+            </div>
+
+            ${renderKeypadHTML()}
+          </div>
+        `;
+        attachKeypadListeners('act3');
+        return;
+      }
+
+      if (state.phase === 'victory') {
+        card.innerHTML = `
+          <div class="screen-enter flex flex-col items-center text-center gap-4 py-2">
+            <div class="text-6xl animate-star select-none">⭐</div>
+
+            <div class="space-y-1">
+              <span class="font-mono-code text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                MISSION ACCOMPLIE
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-gold-gradient pt-1">
+                COFFRE-FORT DÉVERROUILLÉ !
+              </h1>
+            </div>
+
+            <!-- Final Reveal Card -->
+            <div class="w-full rounded-2xl bg-slate-900/80 border border-amber-400/35 p-4 text-left space-y-3">
+              <p class="text-sm text-slate-200 italic leading-relaxed text-center">
+                « Incroyable… vous avez percé mon dernier code ! J'avoue ma défaite, super détectives. »
+              </p>
+
+              <div class="rounded-2xl bg-gradient-to-br from-amber-400/20 to-amber-600/10 border border-amber-400/60 p-4 text-center space-y-1.5 shadow-[0_0_24px_rgba(245,197,66,0.18)]">
+                <div class="text-xs font-mono-code font-bold uppercase tracking-wider text-amber-300">
+                  📍 CACHETTE DE L'ÉTOILE DE NOËL
+                </div>
+                <p class="text-sm sm:text-base text-white leading-relaxed">
+                  Filez vite vers le <strong class="text-amber-300">GARAGE</strong> et ouvrez la porte de la machine qui fait tourner le linge au chaud… <strong class="text-amber-300 text-lg block mt-1">LE SÈCHE-LINGE ! 🧺✨</strong>
+                </p>
+              </div>
+
+              <p class="text-xs sm:text-sm text-amber-100/90 text-center font-medium pt-1">
+                Joyeux Noël à Chevreuse, Bordeaux, Clermont-Ferrand et Brive-la-Gaillarde ! — Le Renard Blanc 🦊
+              </p>
+            </div>
+
+            <button
+              id="btn-replay"
+              type="button"
+              class="w-full py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-amber-400/30 text-amber-200 font-semibold text-sm active:scale-[0.98] transition mt-1"
+            >
+              ↺ Rejouer la mission
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-replay').addEventListener('click', openResetModal);
+        launchConfetti();
+      }
+    }
+
+    /**
+     * -------------------------------------------------------------------------
+     * KEYPAD LOGIC & CODE VALIDATION
+     * -------------------------------------------------------------------------
+     */
+    function updatePinDisplay(status = '') {
+      for (let i = 0; i < 4; i++) {
+        const slot = document.getElementById(`pin-slot-${i}`);
+        if (!slot) continue;
+        slot.classList.remove('filled', 'error', 'success');
+        if (i < currentPin.length) {
+          slot.textContent = currentPin[i];
+          slot.classList.add('filled');
+        } else {
+          slot.innerHTML = '<span class="opacity-25">•</span>';
+        }
+        if (status) slot.classList.add(status);
+      }
+    }
+
+    function showFeedback(message, isError = true) {
+      const box = document.getElementById('feedback-box');
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove('hidden', 'bg-red-500/15', 'border-red-400/40', 'text-red-200', 'bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
+      if (isError) {
+        box.classList.add('bg-red-500/15', 'border', 'border-red-400/40', 'text-red-200');
+      } else {
+        box.classList.add('bg-emerald-500/15', 'border', 'border-emerald-400/40', 'text-emerald-200');
+      }
+    }
+
+    function attachKeypadListeners(actKey) {
+      const card = document.getElementById('app-card');
+
+      // Digit buttons
+      card.querySelectorAll('[data-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (isLockedTransition || currentPin.length >= 4) return;
+          playKeyClick();
+          currentPin += btn.getAttribute('data-key');
+          updatePinDisplay();
+        });
+      });
+
+      // Clear button
+      const clearBtn = card.querySelector('[data-action="clear"]');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          if (isLockedTransition || currentPin.length === 0) return;
+          playDeleteClick();
+          currentPin = currentPin.slice(0, -1);
+          updatePinDisplay();
+        });
+      }
+
+      // Submit button
+      const submitBtn = card.querySelector('[data-action="submit"]');
+      if (submitBtn) {
+        submitBtn.addEventListener('click', () => validatePin(actKey));
+      }
+    }
+
+    function validatePin(actKey) {
+      if (isLockedTransition) return;
+
+      if (currentPin.length < 4) {
+        playErrorBuzz();
+        const slots = document.getElementById('pin-slots');
+        slots.classList.remove('animate-shake');
+        void slots.offsetWidth; // trigger reflow
+        slots.classList.add('animate-shake');
+        showFeedback('Entrez les 4 chiffres du code avant de valider !', true);
+        return;
+      }
+
+      const expected = state.codes[actKey] || GAME_DATA[actKey].code;
+      if (currentPin === expected) {
+        isLockedTransition = true;
+        updatePinDisplay('success');
+        showFeedback('Code accepté ! Déverrouillage en cours…', false);
+
+        if (actKey === 'act3') {
+          playVictoryFanfare();
+        } else {
+          playUnlockChime();
+        }
+
+        setTimeout(() => {
+          if (actKey === 'act1') state.phase = 'act2';
+          else if (actKey === 'act2') state.phase = 'act3';
+          else if (actKey === 'act3') state.phase = 'victory';
+          saveState();
+          renderScreen();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 700);
+      } else {
+        playErrorBuzz();
+        updatePinDisplay('error');
+        const slots = document.getElementById('pin-slots');
+        slots.classList.remove('animate-shake');
+        void slots.offsetWidth;
+        slots.classList.add('animate-shake');
+
+        // Pick a random taunt different from the last one
+        const taunts = GAME_DATA[actKey].taunts;
+        let idx = Math.floor(Math.random() * taunts.length);
+        if (idx === lastTauntIndex && taunts.length > 1) {
+          idx = (idx + 1) % taunts.length;
+        }
+        lastTauntIndex = idx;
+        showFeedback(taunts[idx], true);
+
+        setTimeout(() => {
+          currentPin = '';
+          updatePinDisplay();
+        }, 550);
+      }
+    }
+
+    /**
+     * -------------------------------------------------------------------------
+     * RESET MODAL & GLOBAL CONTROLS
+     * -------------------------------------------------------------------------
+     */
+    const resetModal = document.getElementById('reset-modal');
+
+    function openResetModal() {
+      playKeyClick();
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-reset').addEventListener('click', openResetModal);
+    document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      playDeleteClick();
+      state.phase = 'intro';
+      saveState();
+      closeResetModal();
+      renderScreen();
+    });
+
+    // Close modal on backdrop click
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) closeResetModal();
+    });
+
+    /**
+     * -------------------------------------------------------------------------
+     * DISCRETE PIN-PROTECTED SETTINGS (PIN: 5555)
+     * -------------------------------------------------------------------------
+     */
+    const settingsPinModal = document.getElementById('settings-pin-modal');
+    const settingsModal = document.getElementById('settings-modal');
+    const settingsPinFeedback = document.getElementById('settings-pin-feedback');
+    const settingsToast = document.getElementById('settings-toast');
+
+    function updateSettingsPinDisplay(status = '') {
+      for (let i = 0; i < 4; i++) {
+        const slot = document.getElementById(`s-pin-${i}`);
+        if (!slot) continue;
+        slot.classList.remove('filled', 'error', 'success');
+        if (i < settingsPinInput.length) {
+          slot.textContent = '•';
+          slot.classList.add('filled');
+        } else {
+          slot.innerHTML = '<span class="opacity-25">•</span>';
+        }
+        if (status) slot.classList.add(status);
+      }
+    }
+
+    function openSettingsPinModal() {
+      playKeyClick();
+      settingsPinInput = '';
+      settingsPinFeedback.classList.add('hidden');
+      updateSettingsPinDisplay();
+      settingsPinModal.classList.remove('hidden');
+      settingsPinModal.classList.add('flex');
+    }
+
+    function closeSettingsPinModal() {
+      settingsPinModal.classList.add('hidden');
+      settingsPinModal.classList.remove('flex');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('input-code-act1').value = state.codes.act1;
+      document.getElementById('input-code-act2').value = state.codes.act2;
+      document.getElementById('input-code-act3').value = state.codes.act3;
+      settingsToast.classList.add('hidden');
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    }
+
+    function showSettingsToast(msg, isError = false) {
+      settingsToast.textContent = msg;
+      settingsToast.className = isError
+        ? 'rounded-xl px-3 py-2 text-xs font-semibold text-center bg-red-500/15 border border-red-400/40 text-red-200'
+        : 'rounded-xl px-3 py-2 text-xs font-semibold text-center bg-emerald-500/15 border border-emerald-400/40 text-emerald-200';
+      settingsToast.classList.remove('hidden');
+    }
+
+    function validateSettingsPin() {
+      if (settingsPinInput === SETTINGS_PIN) {
+        playUnlockChime();
+        updateSettingsPinDisplay('success');
+        setTimeout(() => {
+          closeSettingsPinModal();
+          openSettingsModal();
+        }, 250);
+      } else {
+        playErrorBuzz();
+        updateSettingsPinDisplay('error');
+        settingsPinFeedback.classList.remove('hidden');
+        const slots = document.getElementById('settings-pin-slots');
+        slots.classList.remove('animate-shake');
+        void slots.offsetWidth;
+        slots.classList.add('animate-shake');
+        setTimeout(() => {
+          settingsPinInput = '';
+          updateSettingsPinDisplay();
+        }, 450);
+      }
+    }
+
+    document.getElementById('btn-settings').addEventListener('click', openSettingsPinModal);
+    document.getElementById('btn-close-settings-pin').addEventListener('click', closeSettingsPinModal);
+    document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+    document.getElementById('btn-close-settings-footer').addEventListener('click', closeSettingsModal);
+
+    settingsPinModal.addEventListener('click', (e) => {
+      if (e.target === settingsPinModal) closeSettingsPinModal();
+    });
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) closeSettingsModal();
+    });
+
+    // Settings PIN keypad handlers
+    document.getElementById('settings-keypad').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const key = btn.getAttribute('data-skey');
+      const action = btn.getAttribute('data-saction');
+
+      if (key !== null) {
+        if (settingsPinInput.length < 4) {
+          playKeyClick();
+          settingsPinFeedback.classList.add('hidden');
+          settingsPinInput += key;
+          updateSettingsPinDisplay();
+        }
+      } else if (action === 'clear') {
+        if (settingsPinInput.length > 0) {
+          playDeleteClick();
+          settingsPinInput = settingsPinInput.slice(0, -1);
+          updateSettingsPinDisplay();
+        }
+      } else if (action === 'submit') {
+        validateSettingsPin();
+      }
+    });
+
+    // Enforce digits-only on settings inputs
+    ['input-code-act1', 'input-code-act2', 'input-code-act3'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      });
+    });
+
+    // Save custom codes
+    document.getElementById('btn-save-codes').addEventListener('click', () => {
+      const c1 = document.getElementById('input-code-act1').value.trim();
+      const c2 = document.getElementById('input-code-act2').value.trim();
+      const c3 = document.getElementById('input-code-act3').value.trim();
+
+      if (!/^\d{4}$/.test(c1) || !/^\d{4}$/.test(c2) || !/^\d{4}$/.test(c3)) {
+        playErrorBuzz();
+        showSettingsToast('Chaque code doit contenir exactement 4 chiffres.', true);
+        return;
+      }
+
+      state.codes = { act1: c1, act2: c2, act3: c3 };
+      saveState();
+      playUnlockChime();
+      showSettingsToast('Codes enregistrés avec succès !', false);
+    });
+
+    // Restore default codes
+    document.getElementById('btn-default-codes').addEventListener('click', () => {
+      state.codes = { ...DEFAULT_CODES };
+      saveState();
+      document.getElementById('input-code-act1').value = DEFAULT_CODES.act1;
+      document.getElementById('input-code-act2').value = DEFAULT_CODES.act2;
+      document.getElementById('input-code-act3').value = DEFAULT_CODES.act3;
+      playKeyClick();
+      showSettingsToast('Codes par défaut restaurés (1940, 7385, 2412).', false);
+    });
+
+    // Restart game to Act 1
+    document.getElementById('btn-restart-act1').addEventListener('click', () => {
+      playDeleteClick();
+      state.phase = 'act1';
+      saveState();
+      closeSettingsModal();
+      renderScreen();
+    });
+
+    // Sound toggle
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateHeaderAndStepper();
+      if (state.soundEnabled) playKeyClick();
+    });
+
+    // Optional physical keyboard support for testing on desktop
+    window.addEventListener('keydown', (e) => {
+      if (!['act1', 'act2', 'act3'].includes(state.phase)) return;
+      if (!resetModal.classList.contains('hidden')) return;
+      if (!settingsPinModal.classList.contains('hidden')) return;
+      if (!settingsModal.classList.contains('hidden')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        if (!isLockedTransition && currentPin.length < 4) {
+          playKeyClick();
+          currentPin += e.key;
+          updatePinDisplay();
+        }
+      } else if (e.key === 'Backspace') {
+        if (!isLockedTransition && currentPin.length > 0) {
+          playDeleteClick();
+          currentPin = currentPin.slice(0, -1);
+          updatePinDisplay();
+        }
+      } else if (e.key === 'Enter') {
+        validatePin(state.phase);
+      }
+    });
+
+    /**
+     * -------------------------------------------------------------------------
+     * BOOTSTRAP
+     * -------------------------------------------------------------------------
+     */
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      loadState();
+      resizeCanvas();
+      animateFX();
+      renderScreen();
+    };
+  </script>
+</body>
+</html>
