@@ -37,7 +37,7 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
-    /* Background snow & victory confetti canvas */
+    /* Full-screen snowfall & victory confetti canvas */
     #fx-canvas {
       position: fixed;
       inset: 0;
@@ -128,7 +128,7 @@
       animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
 
-    /* Gentle star pulse for victory */
+    /* Gentle celebratory pulse */
     @keyframes starPulse {
       0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 18px rgba(245, 197, 66, 0.75)); }
       50% { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 32px rgba(245, 197, 66, 0.95)); }
@@ -138,7 +138,7 @@
       animation: starPulse 2.4s ease-in-out infinite;
     }
 
-    /* Fade-in transition for screens */
+    /* Smooth fade-in for screen transitions */
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -151,7 +151,7 @@
 </head>
 <body class="relative flex flex-col items-center justify-start px-3 py-4 sm:py-6">
 
-  <!-- Full-screen Canvas for Snowfall & Victory Confetti -->
+  <!-- Full-screen Canvas for Snowfall & Celebratory Confetti -->
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
   <!-- Main Mobile-First Container -->
@@ -176,7 +176,7 @@
         >
           <span id="sound-icon" class="text-base leading-none">🔊</span>
         </button>
-        <!-- Discreet Reset Button -->
+        <!-- Reset Button -->
         <button
           id="btn-reset"
           type="button"
@@ -186,7 +186,7 @@
         >
           ↺
         </button>
-        <!-- Very Discrete Settings Button -->
+        <!-- Discrete Settings Button -->
         <button
           id="btn-settings"
           type="button"
@@ -224,7 +224,7 @@
 
     <!-- Subtle Footer -->
     <footer class="text-center text-[11px] text-slate-400/70 pb-4">
-      Réveillon de Noël • Chevreuse • Bordeaux • Clermont-Ferrand • Brive-la-Gaillarde
+      Réveillon de Noël • Terminal de l'Agence A.N.E.N.
     </footer>
   </div>
 
@@ -263,7 +263,7 @@
     </div>
   </div>
 
-  <!-- Settings / Gate PIN Lock Modal (Code: 5555) -->
+  <!-- Settings & Act-Transition PIN Lock Modal (Code: 5555) -->
   <div
     id="settings-pin-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
@@ -349,7 +349,7 @@
       <div class="space-y-3">
         <div class="space-y-1">
           <label for="input-code-act1" class="block text-xs font-semibold text-amber-200/90">
-            Code Acte 1 (par défaut : 1940)
+            Code Acte 1 (par défaut : 1820)
           </label>
           <input
             id="input-code-act1"
@@ -357,7 +357,7 @@
             inputmode="numeric"
             pattern="[0-9]*"
             maxlength="4"
-            placeholder="1940"
+            placeholder="1820"
             class="w-full rounded-xl bg-slate-900/90 border border-amber-400/30 px-3.5 py-2.5 font-mono-code text-lg font-bold tracking-widest text-amber-300 focus:outline-none focus:border-amber-400"
           />
         </div>
@@ -441,18 +441,18 @@
      * =========================================================================
      */
 
-    const STORAGE_KEY = 'renard_blanc_noel_state_v1';
+    const STORAGE_KEY = 'renard_blanc_noel_state_v2';
     const SETTINGS_PIN = '5555';
     const DEFAULT_CODES = {
-      act1: '1940',
+      act1: '1820',
       act2: '7385',
       act3: '2412'
     };
 
-    // Game configuration & exact French copy
+    // Game configuration & French taunts (no hints)
     const GAME_DATA = {
       act1: {
-        code: '1940',
+        code: '1820',
         taunts: [
           "Raté ! Vous croyez vraiment m'attraper aussi facilement ? — Le Renard Blanc 🦊",
           "Mauvaise heure, détectives ! L'Inspecteur Ayden a la réponse… posez-lui les bonnes questions !",
@@ -478,7 +478,7 @@
       }
     };
 
-    // Application state (persisted to localStorage)
+    // Application state (persisted in localStorage)
     // phase: 'intro' | 'act1' | 'congrats1' | 'act2' | 'congrats2' | 'act3' | 'victory'
     let state = {
       phase: 'intro',
@@ -486,7 +486,7 @@
       codes: { ...DEFAULT_CODES }
     };
 
-    // Transient UI state (not persisted)
+    // Transient UI state
     let currentPin = '';
     let settingsPinInput = '';
     let pinGatePurpose = 'settings'; // 'settings' | 'act2' | 'act3'
@@ -548,7 +548,6 @@
     }
 
     function playUnlockChime() {
-      // Festive ascending major arpeggio
       playTone(523.25, 0.16, 'triangle', 0.09, 0);      // C5
       playTone(659.25, 0.16, 'triangle', 0.09, 0.11);   // E5
       playTone(783.99, 0.20, 'triangle', 0.09, 0.22);   // G5
@@ -577,15 +576,16 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed && ['intro', 'act1', 'congrats1', 'act2', 'congrats2', 'act3', 'victory'].includes(parsed.phase)) {
+          const validPhases = ['intro', 'act1', 'congrats1', 'act2', 'congrats2', 'act3', 'victory'];
+          if (parsed && validPhases.includes(parsed.phase)) {
             const validCode = (c, fallback) => (typeof c === 'string' && /^\d{4}$/.test(c) ? c : fallback);
             state = {
               phase: parsed.phase,
               soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
               codes: {
-                act1: validCode(parsed.codes?.act1, DEFAULT_CODES.act1),
-                act2: validCode(parsed.codes?.act2, DEFAULT_CODES.act2),
-                act3: validCode(parsed.codes?.act3, DEFAULT_CODES.act3)
+                act1: validCode(parsed.codes && parsed.codes.act1, DEFAULT_CODES.act1),
+                act2: validCode(parsed.codes && parsed.codes.act2, DEFAULT_CODES.act2),
+                act3: validCode(parsed.codes && parsed.codes.act3, DEFAULT_CODES.act3)
               }
             };
           }
@@ -599,13 +599,13 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        // Ignore storage quota errors
+        // Ignore storage errors
       }
     }
 
     /**
      * -------------------------------------------------------------------------
-     * CANVAS PARTICLES (Gentle Snowfall + Victory Gold/White Confetti)
+     * CANVAS PARTICLES (Gentle Snowfall + Celebratory Gold/White Confetti)
      * -------------------------------------------------------------------------
      */
     const canvas = document.getElementById('fx-canvas');
@@ -656,7 +656,7 @@
     function animateFX() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw gentle snow / starlight
+      // Gentle falling snow / golden starlight
       for (const s of snowflakes) {
         s.y += s.speedY;
         s.x += s.speedX;
@@ -675,12 +675,12 @@
         ctx.fill();
       }
 
-      // Draw victory confetti if active
+      // Celebratory confetti burst
       for (let i = confetti.length - 1; i >= 0; i--) {
         const c = confetti[i];
         c.x += c.vx;
         c.y += c.vy;
-        c.vy += 0.12; // gravity
+        c.vy += 0.12;
         c.vx *= 0.99;
         c.rotation += c.rotSpeed;
         c.alpha -= 0.0045;
@@ -722,17 +722,15 @@
      * -------------------------------------------------------------------------
      */
     function updateHeaderAndStepper() {
-      // Sound icon
       document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
 
-      // Spoiler-free document title until Act 2
+      // Keep browser tab spoiler-free until Acte 1 is solved
       if (state.phase === 'intro' || state.phase === 'act1') {
         document.title = "Terminal de l'Agence — Dossier Le Renard Blanc";
       } else {
         document.title = "Le Vol de l'Étoile de Noël — Terminal de l'Agence";
       }
 
-      // Stepper visual states
       const order = { intro: 0, act1: 1, congrats1: 1, act2: 2, congrats2: 2, act3: 3, victory: 4 };
       const currentIdx = order[state.phase];
 
@@ -803,7 +801,6 @@
       isLockedTransition = false;
       lastTauntIndex = -1;
 
-      // Stop continuous victory confetti if leaving victory screen
       if (victoryConfettiTimer) {
         clearInterval(victoryConfettiTimer);
         victoryConfettiTimer = null;
@@ -830,7 +827,7 @@
             </div>
 
             <div class="rounded-2xl bg-slate-900/70 border border-slate-700/60 p-4 text-sm text-slate-200 leading-relaxed text-left">
-              Un cambriolage vient d'être commis dans cette maison juste avant le Réveillon ! Le célèbre voleur <strong class="text-amber-300">Le Renard Blanc</strong> a laissé ce terminal verrouillé. Familles de <strong>Chevreuse</strong>, <strong>Bordeaux</strong>, <strong>Clermont-Ferrand</strong> et <strong>Brive-la-Gaillarde</strong> : unissez vos forces pour résoudre l'enquête avant minuit.
+              Un cambriolage vient d'être commis dans cette maison juste avant le Réveillon ! Le célèbre voleur <strong class="text-amber-300">Le Renard Blanc</strong> a laissé ce terminal verrouillé. Unissez vos forces autour de la table pour résoudre l'enquête avant minuit !
             </div>
 
             <button
@@ -892,7 +889,7 @@
             </div>
 
             <div class="w-full rounded-2xl bg-slate-900/75 border border-amber-400/30 p-4 text-sm text-slate-200 leading-relaxed">
-              Félicitations aux détectives ! Vous avez démasqué le vol de l'<strong class="text-amber-300">Étoile du sapin</strong> à <strong>19h40</strong>. Profitez de l'entrée… dès que vous serez prêts pour le plat principal, l'<strong class="text-amber-200">Inspecteur Ayden</strong> distribuera les 10 enveloppes secrètes !
+              Félicitations aux détectives ! Vous avez démasqué le vol de l'<strong class="text-amber-300">Étoile du sapin</strong> à <strong>18h20</strong>. Profitez de l'entrée… dès que vous serez prêts pour le plat principal, l'<strong class="text-amber-200">Inspecteur Ayden</strong> distribuera les 10 enveloppes secrètes !
             </div>
 
             <button
@@ -1035,7 +1032,7 @@
               </h1>
             </div>
 
-            <!-- Final Reveal Card -->
+            <!-- Final Cryptic Riddle Card -->
             <div class="w-full rounded-2xl bg-slate-900/80 border border-amber-400/35 p-4 text-center space-y-3">
               <p class="text-sm text-slate-200 leading-relaxed">
                 Le coffre est ouvert, mais <strong class="text-amber-300">Le Renard Blanc</strong> vous laisse une dernière énigme pour localiser l'Étoile de Noël…
@@ -1100,7 +1097,15 @@
       const box = document.getElementById('feedback-box');
       if (!box) return;
       box.textContent = message;
-      box.classList.remove('hidden', 'bg-red-500/15', 'border-red-400/40', 'text-red-200', 'bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
+      box.classList.remove(
+        'hidden',
+        'bg-red-500/15',
+        'border-red-400/40',
+        'text-red-200',
+        'bg-emerald-500/15',
+        'border-emerald-400/40',
+        'text-emerald-200'
+      );
       if (isError) {
         box.classList.add('bg-red-500/15', 'border', 'border-red-400/40', 'text-red-200');
       } else {
@@ -1111,7 +1116,6 @@
     function attachKeypadListeners(actKey) {
       const card = document.getElementById('app-card');
 
-      // Digit buttons
       card.querySelectorAll('[data-key]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (isLockedTransition || currentPin.length >= 4) return;
@@ -1121,7 +1125,6 @@
         });
       });
 
-      // Clear button
       const clearBtn = card.querySelector('[data-action="clear"]');
       if (clearBtn) {
         clearBtn.addEventListener('click', () => {
@@ -1132,7 +1135,6 @@
         });
       }
 
-      // Submit button
       const submitBtn = card.querySelector('[data-action="submit"]');
       if (submitBtn) {
         submitBtn.addEventListener('click', () => validatePin(actKey));
@@ -1146,7 +1148,7 @@
         playErrorBuzz();
         const slots = document.getElementById('pin-slots');
         slots.classList.remove('animate-shake');
-        void slots.offsetWidth; // trigger reflow
+        void slots.offsetWidth;
         slots.classList.add('animate-shake');
         showFeedback('Entrez les 4 chiffres du code avant de valider !', true);
         return;
@@ -1180,7 +1182,6 @@
         void slots.offsetWidth;
         slots.classList.add('animate-shake');
 
-        // Pick a random taunt different from the last one
         const taunts = GAME_DATA[actKey].taunts;
         let idx = Math.floor(Math.random() * taunts.length);
         if (idx === lastTauntIndex && taunts.length > 1) {
@@ -1224,14 +1225,20 @@
       renderScreen();
     });
 
-    // Close modal on backdrop click
     resetModal.addEventListener('click', (e) => {
       if (e.target === resetModal) closeResetModal();
     });
 
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateHeaderAndStepper();
+      if (state.soundEnabled) playKeyClick();
+    });
+
     /**
      * -------------------------------------------------------------------------
-     * DISCRETE PIN-PROTECTED SETTINGS (PIN: 5555)
+     * DISCRETE PIN-PROTECTED SETTINGS & ACT GATE (PIN: 5555)
      * -------------------------------------------------------------------------
      */
     const settingsPinModal = document.getElementById('settings-pin-modal');
@@ -1413,55 +1420,26 @@
       document.getElementById('input-code-act2').value = DEFAULT_CODES.act2;
       document.getElementById('input-code-act3').value = DEFAULT_CODES.act3;
       playKeyClick();
-      showSettingsToast('Codes par défaut restaurés (1940, 7385, 2412).', false);
+      showSettingsToast('Codes par défaut restaurés (1820, 7385, 2412).', false);
     });
 
-    // Restart game to Act 1
+    // Restart game directly to Act 1
     document.getElementById('btn-restart-act1').addEventListener('click', () => {
       playDeleteClick();
       state.phase = 'act1';
       saveState();
       closeSettingsModal();
       renderScreen();
-    });
-
-    // Sound toggle
-    document.getElementById('btn-sound').addEventListener('click', () => {
-      state.soundEnabled = !state.soundEnabled;
-      saveState();
-      updateHeaderAndStepper();
-      if (state.soundEnabled) playKeyClick();
-    });
-
-    // Optional physical keyboard support for testing on desktop
-    window.addEventListener('keydown', (e) => {
-      if (!['act1', 'act2', 'act3'].includes(state.phase)) return;
-      if (!resetModal.classList.contains('hidden')) return;
-      if (!settingsPinModal.classList.contains('hidden')) return;
-      if (!settingsModal.classList.contains('hidden')) return;
-      if (e.key >= '0' && e.key <= '9') {
-        if (!isLockedTransition && currentPin.length < 4) {
-          playKeyClick();
-          currentPin += e.key;
-          updatePinDisplay();
-        }
-      } else if (e.key === 'Backspace') {
-        if (!isLockedTransition && currentPin.length > 0) {
-          playDeleteClick();
-          currentPin = currentPin.slice(0, -1);
-          updatePinDisplay();
-        }
-      } else if (e.key === 'Enter') {
-        validatePin(state.phase);
-      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     /**
      * -------------------------------------------------------------------------
-     * BOOTSTRAP
+     * INITIALIZATION
      * -------------------------------------------------------------------------
      */
     window.addEventListener('resize', resizeCanvas);
+
     window.onload = function () {
       loadState();
       resizeCanvas();
